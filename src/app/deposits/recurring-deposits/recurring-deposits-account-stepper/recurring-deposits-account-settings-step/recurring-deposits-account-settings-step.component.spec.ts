@@ -116,4 +116,36 @@ describe('RecurringDepositsAccountSettingsStepComponent', () => {
 
     expect(component.recurringDepositAccountSettings.mandatoryRecommendedDepositAmount).toBe(50.25);
   });
+
+  it('omits the manual schedule while following a meeting and restores it when unticked', () => {
+    const component = createComponent(true);
+    const form = component.recurringDepositAccountSettingsForm;
+    const manual = {
+      expectedFirstDepositOnDate: new Date(2026, 9, 1),
+      recurringFrequency: 2,
+      recurringFrequencyType: 1
+    };
+    form.patchValue(manual);
+    form.get('isCalendarInherited')!.setValue(true);
+
+    const inherited = component.recurringDepositAccountSettings;
+    expect(inherited.isCalendarInherited).toBe(true);
+    for (const field of Object.keys(manual)) {
+      expect(inherited).not.toHaveProperty(field);
+    }
+
+    form.get('isCalendarInherited')!.setValue(false);
+    expect(component.recurringDepositAccountSettings).toMatchObject({ ...manual, isCalendarInherited: false });
+  });
+
+  it('keeps a saved meeting calendar when modifying an application', () => {
+    const component = createComponent(false);
+    component.recurringDepositsAccountTemplate = { ...accountTemplate, isCalendarInherited: true };
+    component.ngOnChanges();
+    component.ngOnInit();
+
+    expect(component.recurringDepositAccountSettingsForm.get('isCalendarInherited')!.disabled).toBe(true);
+    expect(component.recurringDepositAccountSettings.isCalendarInherited).toBe(true);
+    expect(component.recurringDepositAccountSettings).not.toHaveProperty('recurringFrequency');
+  });
 });

@@ -118,6 +118,7 @@ export class RecurringDepositsAccountSettingsStepComponent implements OnInit, On
         depositPeriodFrequencyId: this.isNew
           ? recurringDepositsAccount.minDepositTermType?.id
           : recurringDepositsAccount.depositPeriodFrequency?.id,
+        isCalendarInherited: recurringDepositsAccount.isCalendarInherited ?? false,
         expectedFirstDepositOnDate:
           recurringDepositsAccount.expectedFirstDepositOnDate &&
           this.dateUtils.parseDate(recurringDepositsAccount.expectedFirstDepositOnDate),
@@ -154,6 +155,10 @@ export class RecurringDepositsAccountSettingsStepComponent implements OnInit, On
 
   ngOnInit() {
     this.maxDate = this.settingsService.businessDate;
+    // Fineract sets calendar inheritance on creation and keeps it when modifying the application.
+    if (!this.isNew) {
+      this.recurringDepositAccountSettingsForm.get('isCalendarInherited')!.disable({ emitEvent: false });
+    }
     if (this.recurringDepositsAccountTemplate) {
       this.recurringDepositAccountSettingsForm.patchValue({
         lockinPeriodFrequency: this.recurringDepositsAccountTemplate.lockinPeriodFrequency,
@@ -187,8 +192,11 @@ export class RecurringDepositsAccountSettingsStepComponent implements OnInit, On
         '',
         Validators.required
       ],
-      isCalendarInherited: [''],
-      expectedFirstDepositOnDate: [''],
+      isCalendarInherited: [false],
+      expectedFirstDepositOnDate: [
+        '',
+        Validators.required
+      ],
       recurringFrequency: [
         '',
         Validators.required
@@ -219,30 +227,34 @@ export class RecurringDepositsAccountSettingsStepComponent implements OnInit, On
     this.preClosurePenalInterestOnTypeData = recurringDepositsAccount.preClosurePenalInterestOnTypeOptions;
   }
 
-  /**
-   * Subscribes to value changes and sets new form controls accordingly.
-   */
+  /** Disabled fields keep their values for a switch back to a manual schedule, but stay out of the request. */
   buildDependencies() {
-    this.recurringDepositAccountSettingsForm
-      .get('isCalendarInherited')!
-      .valueChanges.subscribe((isCalendarInherited: any) => {
-        if (isCalendarInherited) {
-          this.recurringDepositAccountSettingsForm.removeControl('expectedFirstDepositOnDate');
-          this.recurringDepositAccountSettingsForm.removeControl('recurringFrequency');
-          this.recurringDepositAccountSettingsForm.removeControl('recurringFrequencyType');
+    const form = this.recurringDepositAccountSettingsForm;
+    form.get('isCalendarInherited')!.valueChanges.subscribe((inherited: boolean) => {
+      for (const name of [
+        'expectedFirstDepositOnDate',
+        'recurringFrequency',
+        'recurringFrequencyType'
+      ]) {
+        const control = form.get(name)!;
+        if (inherited) {
+          control.disable();
         } else {
-          this.recurringDepositAccountSettingsForm.addControl('expectedFirstDepositOnDate', new UntypedFormControl());
-          this.recurringDepositAccountSettingsForm.addControl('recurringFrequency', new UntypedFormControl(''));
-          this.recurringDepositAccountSettingsForm.addControl('recurringFrequencyType', new UntypedFormControl(''));
+          control.enable();
         }
-      });
+      }
+    });
   }
 
   /**
    * Returns recurring deposits account settings form value.
    */
   get recurringDepositAccountSettings() {
-    const recurringDepositAccountSettings = this.recurringDepositAccountSettingsForm.value;
+    const form = this.recurringDepositAccountSettingsForm;
+    const recurringDepositAccountSettings = {
+      ...form.value,
+      isCalendarInherited: form.get('isCalendarInherited')!.value
+    };
     // The amount input gives the typed text. Fineract reads text with the user's locale, so in German
     // "50.25" was saved as 5025. A number is read as it is.
     const amount = recurringDepositAccountSettings.mandatoryRecommendedDepositAmount;

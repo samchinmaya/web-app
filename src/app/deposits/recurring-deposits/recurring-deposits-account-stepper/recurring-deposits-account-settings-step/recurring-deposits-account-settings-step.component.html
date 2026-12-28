@@ -80,7 +80,7 @@
       {{ 'labels.inputs.Deposit Frequency Same as Group/Center meeting' | translate }}
     </mat-checkbox>
 
-    @if (!recurringDepositAccountSettingsForm.value.isCalendarInherited) {
+    @if (!recurringDepositAccountSettingsForm.controls.isCalendarInherited.value) {
       <mat-form-field class="flex-48" (click)="expectedFirstDepositOnDatePicker.open()">
         <mat-label>{{ 'labels.inputs.Deposit Start Date' | translate }}</mat-label>
         <input

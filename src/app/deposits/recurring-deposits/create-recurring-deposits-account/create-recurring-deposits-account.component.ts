@@ -151,24 +151,21 @@ export class CreateRecurringDepositsAccountComponent {
     const locale = this.settingsService.language.code;
     const dateFormat = this.settingsService.dateFormat;
     const monthDayFormat = 'dd MMMM';
+    const account = this.recurringDepositAccount;
     const recurringDepositAccount = {
-      ...this.recurringDepositAccount,
+      ...account,
       clientId: this.recurringDepositsAccountTemplate.clientId,
-      charges: this.recurringDepositAccount.charges.map((charge: any) => ({
+      charges: account.charges.map((charge: any) => ({
         chargeId: charge.id,
         amount: charge.amount,
         dueDate: charge.dueDate && this.dateUtils.formatDate(charge.dueDate, dateFormat),
         feeOnMonthDay: this.dateUtils.formatMonthDay(charge.feeOnMonthDay, monthDayFormat, dateFormat),
         feeInterval: charge.feeInterval
       })),
-      isCalendarInherited: this.recurringDepositAccount.recurringDepositAccount
-        ? this.recurringDepositAccount.recurringDepositAccount
-        : false,
-      submittedOnDate: this.dateUtils.formatDate(this.recurringDepositAccount.submittedOnDate, dateFormat),
-      expectedFirstDepositOnDate: this.dateUtils.formatDate(
-        this.recurringDepositAccount.expectedFirstDepositOnDate,
-        dateFormat
-      ),
+      submittedOnDate: this.dateUtils.formatDate(account.submittedOnDate, dateFormat),
+      ...(!account.isCalendarInherited && {
+        expectedFirstDepositOnDate: this.dateUtils.formatDate(account.expectedFirstDepositOnDate, dateFormat)
+      }),
       dateFormat,
       monthDayFormat,
       locale

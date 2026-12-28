@@ -23,8 +23,7 @@ import { RecurringDepositsAccountPreviewStepComponent } from './recurring-deposi
 registerLocaleData(localeEN);
 
 describe('RecurringDepositsAccountPreviewStepComponent', () => {
-  /** Renders the Preview and returns the shown Recurring Deposit Amount, or null when the row is hidden. */
-  function shownAmount(amount: number): string | null {
+  function renderPreview(amount: number, isCalendarInherited = false): HTMLElement {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot()],
@@ -41,13 +40,31 @@ describe('RecurringDepositsAccountPreviewStepComponent', () => {
     const fixture = TestBed.createComponent(RecurringDepositsAccountPreviewStepComponent);
     fixture.componentInstance.recurringDepositsAccountTemplate = { productOptions: [] };
     fixture.componentInstance.recurringDepositsAccountProductTemplate = {
+      isCalendarInherited: false,
       currency: {},
       accountChart: { chartSlabs: [] }
     };
-    fixture.componentInstance.recurringDepositAccountData = { charges: [], mandatoryRecommendedDepositAmount: amount };
+    fixture.componentInstance.recurringDepositAccountData = {
+      charges: [],
+      mandatoryRecommendedDepositAmount: amount,
+      isCalendarInherited
+    };
     fixture.detectChanges();
 
-    const row = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('div.layout-row')).find((div) =>
+    return fixture.nativeElement;
+  }
+
+  it('shows the selected meeting calendar even when the product defaults to a manual schedule', () => {
+    const preview = renderPreview(25, true);
+    const calendar = Array.from(preview.querySelectorAll('div.layout-row')).find((row) =>
+      row.textContent.includes('Deposit Frequency Same as Group/Center meeting')
+    );
+    expect(calendar.textContent).toContain('labels.buttons.Yes');
+    expect(preview.textContent).not.toContain('labels.inputs.Deposit Start Date');
+  });
+
+  function shownAmount(amount: number): string | null {
+    const row = Array.from<HTMLElement>(renderPreview(amount).querySelectorAll('div.layout-row')).find((div) =>
       div.textContent.includes('labels.inputs.Recurring Deposit Amount')
     );
     return row ? row.querySelector('span.flex-60').textContent.trim() : null;
